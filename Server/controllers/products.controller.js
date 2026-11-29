@@ -1,4 +1,3 @@
-
 const fs = require("fs");
 const path = require("path");
 
@@ -11,10 +10,20 @@ const products = JSON.parse(productsData);
 
 function getAllProducts(req, res, next) {
     try {
+        const productList = products.map(function(product) {
+            return {
+                id: product.id,
+                name: product.name,
+                basePrice: product.price,
+                image: product.images ? product.images[0] : product.image,
+                storeName: product.shop
+            };
+        });
+
         res.json({
             success: true,
-            count: products.length,
-            data: products
+            count: productList.length,
+            data: productList
         });
 
     } catch (err) {
@@ -49,7 +58,34 @@ function getProductById(req, res, next) {
 }
 
 
+function createProduct(req, res, next){
+    const newProduct = req.body;
+    if (
+    !newProduct.name ||
+    typeof newProduct.price !== "number" ||
+    newProduct.price <= 0
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "Name and a valid price are required"
+        });
+    }
+
+    const newId = products.length + 1;
+    newProduct.id = newId;
+    products.push(newProduct);
+
+    res.status(201).json({
+        success : true,
+        message : "Product Created successfully",
+        data : newProduct
+    })
+
+}
+
+
 module.exports = {
     getAllProducts,
-    getProductById
+    getProductById,
+    createProduct
 };

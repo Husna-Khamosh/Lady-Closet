@@ -1,38 +1,67 @@
 const fs = require("fs");
 const path = require("path");
+
+
 const storePath = path.join(__dirname, "../data/stores.json");
 
 const storesData = fs.readFileSync(storePath, "utf-8");
 const stores = JSON.parse(storesData);
 
-function getAllStores(req, res){
+
+const productsPath = path.join(__dirname, "../data/products.json");
+
+const productsData = fs.readFileSync(productsPath, "utf-8");
+const products = JSON.parse(productsData);
+
+
+function getAllStores(req, res) {
+    const storesWithProductCount = stores.map(function(store) {
+
+        const productCount = products.filter(function(product) {
+            return product.shop === store.name;
+        }).length;
+
+        return {
+            ...store,
+            productCount: productCount
+        };
+    });
+
     res.json({
-        success : true,
-        count: stores.length,
-        data: stores
-    })
+        success: true,
+        count: storesWithProductCount.length,
+        data: storesWithProductCount
+    });
 }
 
-function getStoresById(req, res){
+
+function getStoresById(req, res) {
     const StoreId = req.params.id;
 
-    const store = stores.find(function(item){
+    const store = stores.find(function(item) {
         return item.id === Number(StoreId);
     });
 
-    if (!store){
+    if (!store) {
         return res.status(404).json({
-            success : false,
+            success: false,
             message: "Store Not found"
-        })
+        });
     }
-    
-    return res.json({
-    success: true,
-    data: store
+
+    const storeProducts = products.filter(function(product) {
+        return product.shop === store.name;
     });
 
+    return res.json({
+        success: true,
+        data: {
+            ...store,
+            products: storeProducts
+        }
+    });
 }
+
 
 module.exports = {
     getAllStores,
