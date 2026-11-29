@@ -83,9 +83,58 @@ function createProduct(req, res, next){
 
 }
 
+function updateProduct(req, res, next){
+    const productId = req.params.id;
+    const product = products.find(function(item){
+        return item.id === Number(productId);
+    })
+
+    if (!product) {
+    return res.status(404).json({
+        success: false,
+        message: "Product not found"
+    });
+    }
+
+    const updatedData = req.body;
+    Object.assign(product, updatedData);
+
+    return res.json({
+        success: true,
+        message: "Product updated successfully",
+        data: product
+    });
+
+    }
+
+function deleteProduct(req, res, next){
+    const productId = req.params.id;
+    const productIndex = products.findIndex(function(item) {
+        return item.id === Number(productId);
+        });
+
+    if (productIndex === -1) {
+        return res.status(404).json({
+            success: false,
+            message: "Product not found"
+        });
+    }
+
+    products.splice(productIndex, 1);
+
+    return res.json({
+    success: true,
+    message: "Product deleted successfully"
+});
+    }
+    
+
 
 module.exports = {
     getAllProducts,
     getProductById,
-    createProduct
+    createProduct,
+    updateProduct,
+    deleteProduct
+
 };
