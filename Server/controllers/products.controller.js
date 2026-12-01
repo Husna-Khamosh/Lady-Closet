@@ -10,7 +10,38 @@ const products = JSON.parse(productsData);
 
 function getAllProducts(req, res, next) {
     try {
-        const productList = products.map(function(product) {
+        const search = req.query.search;
+        const category = req.query.category;
+        const minPrice = req.query.minPrice;
+        const maxPrice = req.query.maxPrice;
+
+        let filteredProducts = products;
+
+        if (search) {
+            filteredProducts = filteredProducts.filter(function(product) {
+                return product.name === search;
+            });
+        }
+
+        if (category) {
+            filteredProducts = filteredProducts.filter(function(product) {
+                return product.category === category;
+            });
+        }
+
+        if (minPrice) {
+            filteredProducts = filteredProducts.filter(function(product) {
+                return product.price >= minPrice;
+            });
+        }
+
+        if (maxPrice) {
+            filteredProducts = filteredProducts.filter(function(product) {
+                return product.price <= maxPrice;
+            });
+        }
+
+        const productList = filteredProducts.map(function(product) {
             return {
                 id: product.id,
                 name: product.name,
@@ -34,6 +65,7 @@ function getAllProducts(req, res, next) {
 
 function getProductById(req, res, next) {
     try {
+
         const productId = req.params.id;
 
         const product = products.find(function(item) {
