@@ -12,14 +12,37 @@ function getAllProducts(req, res, next) {
     try {
         const search = req.query.search;
         const category = req.query.category;
-        const minPrice = req.query.minPrice;
-        const maxPrice = req.query.maxPrice;
+
+        const minPrice = req.query.minPrice !== undefined
+            ? Number(req.query.minPrice)
+            : null;
+
+        const maxPrice = req.query.maxPrice !== undefined
+            ? Number(req.query.maxPrice)
+            : null;
+
+        if (
+            (minPrice !== null && (!Number.isFinite(minPrice) || minPrice < 0)) ||
+            (maxPrice !== null && (!Number.isFinite(maxPrice) || maxPrice < 0))
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Price must be a valid non-negative number"
+            });
+        }
+
+        if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+            return res.status(400).json({
+                success: false,
+                message: "Minimum price cannot be greater than maximum price"
+            });
+        }
 
         let filteredProducts = products;
 
         if (search) {
             filteredProducts = filteredProducts.filter(function(product) {
-                return product.name === search;
+                return product.name.toLowerCase().includes(search.toLowerCase());
             });
         }
 
@@ -29,13 +52,14 @@ function getAllProducts(req, res, next) {
             });
         }
 
-        if (minPrice) {
+      
+        if (minPrice !== null) {
             filteredProducts = filteredProducts.filter(function(product) {
                 return product.price >= minPrice;
             });
         }
 
-        if (maxPrice) {
+        if (maxPrice !== null) {
             filteredProducts = filteredProducts.filter(function(product) {
                 return product.price <= maxPrice;
             });

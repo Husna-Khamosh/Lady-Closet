@@ -1,0 +1,85 @@
+[
+  {
+    "id": 1796220463350,
+    "customerName": "Husna",
+    "date": "2026-12-02T14:07:43.350Z",
+    "status": "Processing",
+    "items": [
+      {
+        "productId": 2,
+        "name": "Pamir Silk Chiffon",
+        "price": 2800,
+        "quantity": 1,
+        "subtotal": 2800,
+        "shop": "Aseel App"
+      },
+      {
+        "productId": 5,
+        "name": "Everyday Shoulder Bag",
+        "price": 2900,
+        "quantity": 2,
+        "subtotal": 5800,
+        "shop": "Suhrab Store"
+      },
+      {
+        "productId": 11,
+        "name": "Kabul Cashmere Wrap",
+        "price": 1850,
+        "quantity": 1,
+        "subtotal": 1850,
+        "shop": "Negaah Fashion"
+      }
+    ],
+    "subOrders": [
+      {
+        "shopName": "Aseel App",
+        "items": [
+          {
+            "productId": 2,
+            "name": "Pamir Silk Chiffon",
+            "price": 2800,
+            "quantity": 1,
+            "subtotal": 2800,
+            "shop": "Aseel App"
+          }
+        ],
+        "subtotal": 2800,
+        "commission": 280,
+        "vendorAmount": 2520
+      },
+      {
+        "shopName": "Suhrab Store",
+        "items": [
+          {
+            "productId": 5,
+            "name": "Everyday Shoulder Bag",
+            "price": 2900,
+            "quantity": 2,
+            "subtotal": 5800,
+            "shop": "Suhrab Store"
+          }
+        ],
+        "subtotal": 5800,
+        "commission": 580,
+        "vendorAmount": 5220
+      },
+      {
+        "shopName": "Negaah Fashion",
+        "items": [
+          {
+            "productId": 11,
+            "name": "Kabul Cashmere Wrap",
+            "price": 1850,
+            "quantity": 1,
+            "subtotal": 1850,
+            "shop": "Negaah Fashion"
+          }
+        ],
+        "subtotal": 1850,
+        "commission": 185,
+        "vendorAmount": 1665
+      }
+    ],
+    "total": 10450
+  }
+]
