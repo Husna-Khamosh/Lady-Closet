@@ -21,6 +21,31 @@ function createOrder(req, res) {
         })
     }
 
+    const invalidQuantity = items.some(item => {
+    return !Number.isInteger(Number(item.quantity)) || Number(item.quantity) <= 0;
+    });
+
+    if (invalidQuantity) {
+    return res.status(400).json({
+        success: false,
+        message: "Quantity must be a positive integer"
+    });
+    }
+
+
+
+
+    const invalidProductId = items.some(item => {
+    return !Number.isInteger(Number(item.productId)) || Number(item.productId) <= 0;
+    });
+
+    if (invalidProductId) {
+    return res.status(400).json({
+        success: false,
+        message: "Product ID must be a valid positive integer"
+    });
+}
+
     const orderItems = items.map(item => {
     const product = products.find(p => p.id === Number(item.productId));
 
@@ -116,6 +141,95 @@ return res.status(201).json({
 
 }
 
+function getAllOrders(req, res) {
+    return res.status(200).json({
+        success: true,
+        count: orders.length,
+        data: orders
+    });
+}
+
+function getOrderById(req, res) {
+
+    const orderId = Number(req.params.id);
+
+    const order = orders.find(o => o.id === orderId);
+
+    if (!order) {
+        return res.status(404).json({
+            success: false,
+            message: "Order Not Found"
+        });
+    }
+
+    return res.status(200).json({
+        success: true,
+        data: order
+    });
+}
+
+
+function updateOrderStatus(req, res){
+    const orderId = Number(req.params.id);
+    const {status} = req.body;
+    const order = orders.find(o => o.id === orderId);
+
+    if(!order){
+        return res.status(404).json({
+            success : false,
+            message: "order Not Fount"
+        });
+    }
+
+    const validStatuses = ["Processing", "Packed", "Shipped", "Delivered"];
+
+    if (!validStatuses.includes(status)) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid Order Status"
+        });
+    }
+    
+    order.status = status;
+    fs.writeFileSync(
+        ordersPath,
+        JSON.stringify(orders, null, 2)
+    );
+
+    return res.status(200).json({
+    success: true,
+    message: "Order Status Updated Successfully",
+    data: order
+});
+}
+
+
+function deleteOrder(req, res) {
+    const orderId = Number(req.params.id);
+    const orderIndex = orders.findIndex(o => o.id === orderId);
+
+    if (orderIndex === -1) {
+    return res.status(404).json({
+        success: false,
+        message: "Order Not Found"
+    });
+    }
+    orders.splice(orderIndex, 1);
+    fs.writeFileSync(
+        ordersPath,
+        JSON.stringify(orders, null, 2)
+    );
+
+    return res.status(200).json({
+    success: true,
+    message: "Order Deleted Successfully"
+});
+}
+
 module.exports = {
-    createOrder
+    createOrder,
+    getAllOrders,
+    getOrderById,
+    updateOrderStatus,
+    deleteOrder
 };
