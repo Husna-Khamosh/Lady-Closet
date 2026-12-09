@@ -1,0 +1,49 @@
+const mongoose = require("mongoose");
+
+const orderSchema = new mongoose.Schema({
+    customer: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true
+    },
+
+    address: {
+        title: {
+            type: String,
+            default: "Home"
+        },
+        name: {
+            type: String,
+            required: true
+        },
+        phone: {
+            type: String,
+            required: true
+        },
+        address: {
+            type: String,
+            required: true
+        }
+    },
+
+    total: {
+        type: Number,
+        required: true,
+        min: 0
+    },
+
+    discount: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
+    subOrders: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "SubOrder"
+    }]
+});
+
+
+const Order = mongoose.model("Order", orderSchema);
+
+module.exports = Order;

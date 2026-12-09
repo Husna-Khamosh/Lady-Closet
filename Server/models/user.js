@@ -31,6 +31,11 @@ const userSchema = new mongoose.Schema({
         name: String,
         address: String,
         phone: String
+    },
+
+    googleId: {
+        type: String,
+        default: null   
     }
     
 });
