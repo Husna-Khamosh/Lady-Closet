@@ -20,6 +20,7 @@ const storeSchema = new mongoose.Schema({
         default: ""
     },
     status: {
+        type: String,
         enum: ["pending", "active", "suspended"],
         default: "pending"
     },

@@ -25,13 +25,13 @@ const userSchema = new mongoose.Schema({
         enum: ["customer", "vendor", "admin"],
         default: "customer"
     },
-    addresses: {
-        id: Number,
-        title: String,
-        name: String,
-        address: String,
-        phone: String
-    },
+    addresses: [{
+    id: Number,
+    title: String,
+    name: String,
+    address: String,
+    phone: String
+    }],
 
     googleId: {
         type: String,

@@ -21,6 +21,12 @@ const categorySchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "Category",
         default: null
+    },
+
+    description: {
+        type: String,
+        default: "",
+        trim: true
     }
 
 });

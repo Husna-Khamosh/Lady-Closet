@@ -1,16 +1,9 @@
-const fs = require("fs");
-const path = require("path");
+const Product = require("../models/Product");
+const Category = require("../models/Category");
 
-const productsPath = path.join(__dirname, "../data/products.json");
-
-const productsData = fs.readFileSync(productsPath, "utf-8");
-
-const products = JSON.parse(productsData);
-
-
-function getAllProducts(req, res, next) {
+async function getAllProducts(req, res, next) {
     try {
-        const search = req.query.search;
+       
         const category = req.query.category;
 
         const minPrice = req.query.minPrice !== undefined
@@ -38,40 +31,59 @@ function getAllProducts(req, res, next) {
             });
         }
 
-        let filteredProducts = products;
+        const filter = {
+            isActive: true
+        };
+
+        const search = req.query.search;
 
         if (search) {
-            filteredProducts = filteredProducts.filter(function(product) {
-                return product.name.toLowerCase().includes(search.toLowerCase());
-            });
+            filter.name = {
+                $regex: search,
+                $options: "i"
+            };
         }
-
         if (category) {
-            filteredProducts = filteredProducts.filter(function(product) {
-                return product.category === category;
+            const categoryDoc = await Category.findOne({
+                name: category
             });
-        }
 
+            if (!categoryDoc) {
+                return res.json({
+                    success: true,
+                    count: 0,
+                    data: []
+                });
+            }
+
+            filter.category = categoryDoc._id;
+            }
       
-        if (minPrice !== null) {
-            filteredProducts = filteredProducts.filter(function(product) {
-                return product.price >= minPrice;
-            });
-        }
+            if (minPrice !== null || maxPrice !== null) {
+            filter.basePrice = {};
 
-        if (maxPrice !== null) {
-            filteredProducts = filteredProducts.filter(function(product) {
-                return product.price <= maxPrice;
-            });
-        }
+            if (minPrice !== null) {
+                filter.basePrice.$gte = minPrice;
+            }
 
-        const productList = filteredProducts.map(function(product) {
+            if (maxPrice !== null) {
+                filter.basePrice.$lte = maxPrice;
+            }
+            }
+            
+
+            const products = await Product.find(filter)
+            .populate("store", "name");
+
+
+
+        const productList = products.map(function(product) {
             return {
-                id: product.id,
+                id: product._id.toString(),
                 name: product.name,
-                basePrice: product.price,
-                image: product.images ? product.images[0] : product.image,
-                storeName: product.shop
+                basePrice: product.basePrice,
+                image: product.images?.[0] || "",
+                storeName: product.store?.name || ""
             };
         });
 
@@ -87,13 +99,18 @@ function getAllProducts(req, res, next) {
 }
 
 
-function getProductById(req, res, next) {
+
+
+
+
+
+async function getProductById(req, res, next) {
     try {
 
         const productId = req.params.id;
-
-        const product = products.find(function(item) {
-            return item.id === Number(productId);
+        const product = await Product.findOne({
+            _id: productId,
+            isActive: true
         });
 
         if (!product) {
@@ -114,76 +131,94 @@ function getProductById(req, res, next) {
 }
 
 
-function createProduct(req, res, next){
-    const newProduct = req.body;
-    if (
-    !newProduct.name ||
-    typeof newProduct.price !== "number" ||
-    newProduct.price <= 0
-    ) {
-        return res.status(400).json({
-            success: false,
-            message: "Name and a valid price are required"
+async function createProduct(req, res, next) {
+    try {
+        const newProduct = req.body;
+
+        if (
+            !newProduct.name ||
+            typeof newProduct.basePrice !== "number" ||
+            newProduct.basePrice < 0 ||
+            !newProduct.store ||
+            !newProduct.category
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Name, basePrice, store and category are required"
+            });
+        }
+
+        const product = await Product.create(newProduct);
+
+        return res.status(201).json({
+            success: true,
+            message: "Product Created successfully",
+            data: product
         });
+
+    } catch (err) {
+        next(err);
     }
-
-    const newId = products.length + 1;
-    newProduct.id = newId;
-    products.push(newProduct);
-
-    res.status(201).json({
-        success : true,
-        message : "Product Created successfully",
-        data : newProduct
-    })
-
 }
 
-function updateProduct(req, res, next){
-    const productId = req.params.id;
-    const product = products.find(function(item){
-        return item.id === Number(productId);
-    })
+async function updateProduct(req, res, next) {
+    try {
+        const productId = req.params.id;
+        const updatedData = req.body;
 
-    if (!product) {
-    return res.status(404).json({
-        success: false,
-        message: "Product not found"
-    });
-    }
+        const product = await Product.findByIdAndUpdate(
+            productId,
+            updatedData,
+            {
+                new: true,
+                runValidators: true
+            }
+        );
 
-    const updatedData = req.body;
-    Object.assign(product, updatedData);
+        if (!product) {
+            return res.status(404).json({
+                success: false,
+                message: "Product not found"
+            });
+        }
 
-    return res.json({
-        success: true,
-        message: "Product updated successfully",
-        data: product
-    });
-
-    }
-
-function deleteProduct(req, res, next){
-    const productId = req.params.id;
-    const productIndex = products.findIndex(function(item) {
-        return item.id === Number(productId);
+        return res.json({
+            success: true,
+            message: "Product updated successfully",
+            data: product
         });
 
-    if (productIndex === -1) {
-        return res.status(404).json({
-            success: false,
-            message: "Product not found"
+    } catch (err) {
+        next(err);
+    }
+}
+
+async function deleteProduct(req, res, next) {
+    try {
+        const productId = req.params.id;
+
+        const product = await Product.findByIdAndUpdate(
+            productId,
+            { isActive: false },
+            { new: true }
+        );
+
+        if (!product) {
+            return res.status(404).json({
+                success: false,
+                message: "Product not found"
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: "Product deactivated successfully"
         });
-    }
 
-    products.splice(productIndex, 1);
-
-    return res.json({
-    success: true,
-    message: "Product deleted successfully"
-});
+    } catch (err) {
+        next(err);
     }
-    
+}
 
 
 module.exports = {
