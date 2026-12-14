@@ -10,7 +10,11 @@ const variantSchema = new mongoose.Schema({
 
     size: {
         type: String,
-        enum: ["XS", "S", "M", "L", "XL"],
+        enum: [
+        "XS", "S", "M", "L", "XL",
+        "36", "37", "38", "39", "40", "41",
+        "One Size"
+        ],
         required: true
     },
     color: {
