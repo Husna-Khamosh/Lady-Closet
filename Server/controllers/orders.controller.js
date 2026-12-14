@@ -1,145 +1,212 @@
-const fs = require("fs");
-const path = require("path");
+const mongoose = require("mongoose");
 
-const ordersPath = path.join(__dirname, "../data/orders.json");
-const productsPath = path.join(__dirname, "../data/products.json");
+const Order = require("../models/Order");
+const SubOrder = require("../models/SubOrder");
+const Product = require("../models/Product");
+const Variant = require("../models/Variant");
+const User = require("../models/user");
 
-const ordersData = fs.readFileSync(ordersPath, "utf-8");
-const productsData = fs.readFileSync(productsPath, "utf-8");
+async function createOrder(req, res, next) {
+    try {
+        const { customerId, address, items } = req.body;
+        if (!customerId || !mongoose.Types.ObjectId.isValid(customerId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid customer ID is required"
+            });
+        }
 
-const orders = JSON.parse(ordersData);
-const products = JSON.parse(productsData);
+    
+        if (
+            !address ||
+            !address.name ||
+            !address.phone ||
+            !address.address
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid delivery address is required"
+            });
+        }
 
+        if (!Array.isArray(items) || items.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Order items are required"
+            });
+        }
 
-function createOrder(req, res) {
-    const { customerName, items } = req.body;
+        const customer = await User.findById(customerId);
 
-    if(!customerName || !Array.isArray(items) || items.length === 0){
-        return res.status(400).json({
-            success : false,
-            message: "Customer Name and items are required"
-        })
-    }
+        if (!customer) {
+            return res.status(404).json({
+                success: false,
+                message: "Customer not found"
+            });
+        }
 
-    const invalidQuantity = items.some(item => {
-    return !Number.isInteger(Number(item.quantity)) || Number(item.quantity) <= 0;
-    });
-
-    if (invalidQuantity) {
-    return res.status(400).json({
-        success: false,
-        message: "Quantity must be a positive integer"
-    });
-    }
-
-
-
-
-    const invalidProductId = items.some(item => {
-    return !Number.isInteger(Number(item.productId)) || Number(item.productId) <= 0;
-    });
-
-    if (invalidProductId) {
-    return res.status(400).json({
-        success: false,
-        message: "Product ID must be a valid positive integer"
-    });
-}
-
-    const orderItems = items.map(item => {
-    const product = products.find(p => p.id === Number(item.productId));
-
-    if (!product) {
-        return null;
-    }
-
-    return {
-        productId: product.id,
-        name: product.name,
-        price: product.price,
-        quantity: item.quantity,
-        subtotal: product.price * item.quantity,
-        shop: product.shop
-    };
-    });
-
-   const hasInvalidProduct = orderItems.some(product => !product);
-
-    if (hasInvalidProduct) {
-        return res.status(404).json({
-            success: false,
-            message: "Product not Found"
+        const invalidItem = items.some(item => {
+            return (
+                !item ||
+                !mongoose.Types.ObjectId.isValid(item.variantId) ||
+                !Number.isInteger(item.quantity) ||
+                item.quantity <= 0
+            );
         });
+
+        if (invalidItem) {
+            return res.status(400).json({
+                success: false,
+                message: "Each item must have a valid variant ID and positive quantity"
+            });
+        }
+
+        const orderItems = [];
+
+        for (const item of items) {
+
+            const variant = await Variant.findById(item.variantId)
+                .populate({
+                    path: "product",
+                    populate: {
+                        path: "store"
+                    }
+                });
+
+            if (!variant) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Product variant not found"
+                });
+            }
+
+            if (!variant.product || !variant.product.isActive) {
+                return res.status(400).json({
+                    success: false,
+                    message: "This product is not available"
+                });
+            }
+
+            if (!variant.product.store || variant.product.store.status !== "active") {
+                return res.status(400).json({
+                    success: false,
+                    message: "This store is not active"
+                });
+            }
+
+            if (variant.stock < item.quantity) {
+                return res.status(400).json({
+                    success: false,
+                    message: `Insufficient stock for ${variant.product.name}`
+                });
+            }
+
+            orderItems.push({
+                variant,
+                quantity: item.quantity
+            });
+        }
+
+
+
+        const groupedByStore = {};
+
+        for (const orderItem of orderItems) {
+
+            const storeId = orderItem.variant.product.store._id.toString();
+
+            if (!groupedByStore[storeId]) {
+                groupedByStore[storeId] = [];
+            }
+
+            groupedByStore[storeId].push(orderItem);
+        }
+
+
+        const total = orderItems.reduce((sum, item) => {
+            return sum + (item.variant.price * item.quantity);
+        }, 0);
+
+        const subOrderData = [];
+
+        for (const storeItems of Object.values(groupedByStore)) {
+
+            const store = storeItems[0].variant.product.store;
+
+            const subtotal = storeItems.reduce((sum, item) => {
+                return sum + (item.variant.price * item.quantity);
+            }, 0);
+
+            const commission = subtotal * (store.commissionRate / 100);
+
+            const vendorAmount = subtotal - commission;
+
+            const lines = storeItems.map(item => ({
+                variantId: item.variant._id,
+                productName: item.variant.product.name,
+                price: item.variant.price,
+                qty: item.quantity
+            }));
+
+            subOrderData.push({
+                store: store._id,
+                subtotal,
+                commission,
+                vendorAmount,
+                lines
+            });
+        }
+
+        const createdOrder = await Order.create({
+            customer: customer._id,
+            address,
+            total,
+            subOrders: []
+        });
+
+
+        const createdSubOrderIds = [];
+
+        for (const subOrder of subOrderData) {
+
+            const createdSubOrder = await SubOrder.create({
+                order: createdOrder._id,
+                store: subOrder.store,
+                subtotal: subOrder.subtotal,
+                commission: subOrder.commission,
+                vendorAmount: subOrder.vendorAmount,
+                lines: subOrder.lines
+            });
+
+            createdSubOrderIds.push(createdSubOrder._id);
+        }
+
+        createdOrder.subOrders = createdSubOrderIds;
+
+        await createdOrder.save();
+
+        return res.status(201).json({
+            success: true,
+            message: "Order created successfully",
+            data: {
+                orderId: createdOrder._id,
+                customer: createdOrder.customer,
+                total: createdOrder.total,
+                subOrders: createdOrder.subOrders,
+                createdAt: createdOrder.createdAt,
+                updatedAt: createdOrder.updatedAt
+            }
+        });
+
+
+
+
+
+
+        } catch (error) {
+            next(error);
+        }
     }
-
-    const total = orderItems.reduce((sum, item) => {
-    return sum + item.subtotal;
-}, 0);
-
-
-const groupedOrders = orderItems.reduce((groups, item) => {
-
-    const shopName = item.shop;
-
-    if (!groups[shopName]) {
-        groups[shopName] = [];
-    }
-
-    groups[shopName].push(item);
-
-    return groups;
-
-}, {});
-
-const COMMISSION_RATE = 0.10;
-
-const subOrders = Object.keys(groupedOrders).map(shopName => {
-
-    const shopItems = groupedOrders[shopName];
-
-    const subtotal = shopItems.reduce((sum, item) => {
-        return sum + item.subtotal;
-    }, 0);
-
-    const commission = subtotal * COMMISSION_RATE;
-
-    const vendorAmount = subtotal - commission;
-
-    return {
-        shopName,
-        items: shopItems,
-        subtotal,
-        commission,
-        vendorAmount
-    };
-
-});
-
-
-const newOrder = {
-    id: Date.now(),
-    customerName,
-    date: new Date().toISOString(),
-    status: "Processing",
-    items: orderItems,
-    subOrders,
-    total
-};
-
-orders.push(newOrder);
-
-fs.writeFileSync(
-    ordersPath,
-    JSON.stringify(orders, null, 2)
-);
-
-return res.status(201).json({
-    success: true,
-    message: "Order created successfully",
-    data: newOrder
-});
-
-}
 
 function getAllOrders(req, res) {
     return res.status(200).json({
