@@ -7,11 +7,13 @@ const subOrderSchema = new mongoose.Schema({
         ref: "Order",
         required: true
     },
+
     store: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Store",
         required: true
     },
+
     subtotal: {
         type: Number,
         required: true,
@@ -37,14 +39,12 @@ const subOrderSchema = new mongoose.Schema({
         default: "Processing"
     },
 
-
     lines: [
-
         {
             variantId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "Variant",
-            required: true
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "Variant",
+                required: true
             },
 
             productName: {
@@ -53,20 +53,21 @@ const subOrderSchema = new mongoose.Schema({
             },
 
             price: {
-            type: Number,
-            required: true,
-            min: 0
+                type: Number,
+                required: true,
+                min: 0
             },
 
             qty: {
                 type: Number,
                 required: true,
                 min: 1
-            },
+            }
         }
-
     ]
 
+}, {
+    timestamps: true
 });
 
 
