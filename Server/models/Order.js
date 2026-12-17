@@ -35,10 +35,16 @@ const orderSchema = new mongoose.Schema({
     },
 
     discount: {
-        type: Number,
-        default: 0,
-        min: 0
-    },
+    type: Number,
+    default: 0,
+    min: 0,
+    validate: {
+        validator: function (value) {
+            return value <= this.total;
+        },
+        message: "Discount cannot be greater than total"
+    }
+},
 
     subOrders: [{
         type: mongoose.Schema.Types.ObjectId,

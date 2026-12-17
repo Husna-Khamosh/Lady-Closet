@@ -161,6 +161,7 @@ async function createOrder(req, res, next) {
             customer: customer._id,
             address,
             total,
+            discount: 0,
             subOrders: []
         });
 

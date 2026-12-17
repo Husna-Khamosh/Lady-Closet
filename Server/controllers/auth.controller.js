@@ -1,6 +1,12 @@
 const User = require("../models/user");
 const bcrypt = require("bcryptjs");
 
+const { OAuth2Client } = require("google-auth-library");
+
+const googleClient = new OAuth2Client(
+    process.env.GOOGLE_CLIENT_ID
+);
+
 
 async function register(req, res, next) {
     try {
@@ -74,6 +80,74 @@ async function register(req, res, next) {
 }
 
 
+async function googleLogin(req, res, next) {
+    try {
+        const { token } = req.body;
+
+        if (!token) {
+            return res.status(400).json({
+                success: false,
+                message: "Google token is required"
+            });
+        }
+
+        const ticket = await googleClient.verifyIdToken({
+            idToken: token,
+            audience: process.env.GOOGLE_CLIENT_ID
+        });
+
+        const payload = ticket.getPayload();
+
+        const { sub, email, name, email_verified } = payload;
+
+
+        const normalizedEmail = email.trim().toLowerCase();
+
+        let user = await User.findOne({
+            $or: [
+                { googleId: sub },
+                { email: normalizedEmail }
+            ]
+        });
+
+        if (!user) {
+            user = await User.create({
+                name,
+                email: normalizedEmail,
+                googleId: sub
+            });
+        } else if (!user.googleId) {
+            user.googleId = sub;
+            await user.save();
+        }
+
+        if (!email || !email_verified) {
+            return res.status(401).json({
+                success: false,
+                message: "Google email is not verified"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Google login successful",
+            data: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                role: user.role
+            }
+        });
+
+        
+
+    } catch (error) {
+        next(error);
+    }
+}
+
+
 module.exports = {
-    register
+    register,
+    googleLogin
 };
