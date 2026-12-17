@@ -27,4 +27,97 @@
     "owner": "Husna",
     "status": "active"
   }
+
+  ,
+{
+  "id": 5,
+  "name": "Seengar Brand",
+  "description": "Fashion, clothing and accessories store",
+  "owner": "Seengar",
+  "status": "active"
+},
+{
+  "id": 6,
+  "name": "Baran Mart",
+  "description": "Fashion, shoes and accessories store",
+  "owner": "Baran",
+  "status": "active"
+},
+{
+  "id": 7,
+  "name": "VIP Brand",
+  "description": "Fashion and clothing store",
+  "owner": "VIP",
+  "status": "active"
+},
+{
+  "id": 8,
+  "name": "Gulnaaz Fashion",
+  "description": "Fashion, clothing and accessories store",
+  "owner": "Gulnaaz",
+  "status": "active"
+},
+{
+  "id": 9,
+  "name": "Elegant Closet",
+  "description": "Women's fashion store",
+  "owner": "Elegant",
+  "status": "active"
+},
+{
+  "id": 10,
+  "name": "Style Avenue",
+  "description": "Women's clothing store",
+  "owner": "Style",
+  "status": "active"
+},
+{
+  "id": 11,
+  "name": "Fashion House",
+  "description": "Women's fashion and outfits store",
+  "owner": "Fashion",
+  "status": "active"
+},
+{
+  "id": 12,
+  "name": "Bag Boutique",
+  "description": "Handbags and fashion bags store",
+  "owner": "Bag",
+  "status": "active"
+},
+{
+  "id": 13,
+  "name": "Luxe Bags",
+  "description": "Luxury bags and handbags store",
+  "owner": "Luxe",
+  "status": "active"
+},
+{
+  "id": 14,
+  "name": "Urban Accessories",
+  "description": "Fashion accessories store",
+  "owner": "Urban",
+  "status": "active"
+},
+{
+  "id": 15,
+  "name": "Shoe Gallery",
+  "description": "Women's shoes store",
+  "owner": "Shoe",
+  "status": "active"
+},
+{
+  "id": 16,
+  "name": "Step Style",
+  "description": "Women's footwear store",
+  "owner": "Step",
+  "status": "active"
+},
+{
+  "id": 17,
+  "name": "Walk In Style",
+  "description": "Shoes and footwear store",
+  "owner": "Walk",
+  "status": "active"
+}
 ]

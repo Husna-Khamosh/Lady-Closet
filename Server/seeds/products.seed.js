@@ -23,8 +23,7 @@ async function seedProducts() {
     try {
         await connectDB();
 
-        for (const product of productsData) {
-
+        for (const product of productsData.filter(product => product.id <= 30)) {
         const store = await Store.findOne({
             name: product.shop
         });
@@ -72,7 +71,7 @@ async function seedProducts() {
     }
 
     console.log("Products seeded successfully");
-    
+
     } catch (error) {
         console.error("Seed Error:", error.message);
 

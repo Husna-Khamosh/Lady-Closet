@@ -208,90 +208,160 @@ async function createOrder(req, res, next) {
         }
     }
 
-function getAllOrders(req, res) {
-    return res.status(200).json({
-        success: true,
-        count: orders.length,
-        data: orders
-    });
-}
 
-function getOrderById(req, res) {
+async function getAllOrders(req, res, next) {
+    try {
+        const orders = await Order.find()
+            .populate("customer", "name email")
+            .populate({
+                path: "subOrders",
+                populate: {
+                    path: "store",
+                    select: "name logo"
+                }
+            })
+            .sort({ createdAt: -1 });
 
-    const orderId = Number(req.params.id);
-
-    const order = orders.find(o => o.id === orderId);
-
-    if (!order) {
-        return res.status(404).json({
-            success: false,
-            message: "Order Not Found"
+        return res.status(200).json({
+            success: true,
+            count: orders.length,
+            data: orders
         });
-    }
 
-    return res.status(200).json({
-        success: true,
-        data: order
-    });
+    } catch (error) {
+        next(error);
+    }
 }
 
 
-function updateOrderStatus(req, res){
-    const orderId = Number(req.params.id);
-    const {status} = req.body;
-    const order = orders.find(o => o.id === orderId);
+async function getOrderById(req, res, next) {
+    try {
+        const orderId = req.params.id;
 
-    if(!order){
-        return res.status(404).json({
-            success : false,
-            message: "order Not Fount"
+        if (!mongoose.Types.ObjectId.isValid(orderId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid Order ID"
+            });
+        }
+
+        const order = await Order.findById(orderId)
+            .populate("customer", "name email")
+            .populate({
+                path: "subOrders",
+                populate: {
+                    path: "store",
+                    select: "name logo"
+                }
+            });
+
+        if (!order) {
+            return res.status(404).json({
+                success: false,
+                message: "Order Not Found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            data: order
         });
+
+    } catch (error) {
+        next(error);
     }
+}
 
-    const validStatuses = ["Processing", "Packed", "Shipped", "Delivered"];
 
-    if (!validStatuses.includes(status)) {
-        return res.status(400).json({
-            success: false,
-            message: "Invalid Order Status"
+
+async function updateOrderStatus(req, res, next) {
+    try {
+        const subOrderId = req.params.id;
+        const { status } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(subOrderId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid SubOrder ID"
+            });
+        }
+
+        const validStatuses = [
+            "Processing",
+            "Packed",
+            "Shipped",
+            "Delivered"
+        ];
+
+        if (!validStatuses.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid Order Status"
+            });
+        }
+
+        const subOrder = await SubOrder.findByIdAndUpdate(
+            subOrderId,
+            { status },
+            {
+                new: true,
+                runValidators: true
+            }
+        ).populate("store", "name logo");
+
+        if (!subOrder) {
+            return res.status(404).json({
+                success: false,
+                message: "SubOrder Not Found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Order Status Updated Successfully",
+            data: subOrder
         });
-    }
-    
-    order.status = status;
-    fs.writeFileSync(
-        ordersPath,
-        JSON.stringify(orders, null, 2)
-    );
 
-    return res.status(200).json({
-    success: true,
-    message: "Order Status Updated Successfully",
-    data: order
-});
+    } catch (error) {
+        next(error);
+    }
 }
 
 
-function deleteOrder(req, res) {
-    const orderId = Number(req.params.id);
-    const orderIndex = orders.findIndex(o => o.id === orderId);
 
-    if (orderIndex === -1) {
-    return res.status(404).json({
-        success: false,
-        message: "Order Not Found"
-    });
+
+async function deleteOrder(req, res, next) {
+    try {
+        const orderId = req.params.id;
+
+        if (!mongoose.Types.ObjectId.isValid(orderId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid Order ID"
+            });
+        }
+
+        const order = await Order.findByIdAndDelete(orderId);
+
+        if (!order) {
+            return res.status(404).json({
+                success: false,
+                message: "Order Not Found"
+            });
+        }
+
+        await SubOrder.deleteMany({ order: orderId });
+
+        return res.status(200).json({
+            success: true,
+            message: "Order Deleted Successfully"
+        });
+
+    } catch (error) {
+        next(error);
     }
-    orders.splice(orderIndex, 1);
-    fs.writeFileSync(
-        ordersPath,
-        JSON.stringify(orders, null, 2)
-    );
-
-    return res.status(200).json({
-    success: true,
-    message: "Order Deleted Successfully"
-});
 }
+
 
 module.exports = {
     createOrder,

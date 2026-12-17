@@ -1,5 +1,7 @@
 const Product = require("../models/Product");
 const Category = require("../models/Category");
+const Variant = require("../models/Variant");
+const Store = require("../models/Store");
 
 async function getAllProducts(req, res, next) {
     try {
@@ -111,8 +113,9 @@ async function getProductById(req, res, next) {
         const product = await Product.findOne({
             _id: productId,
             isActive: true
-        });
-
+        })
+        .populate("store", "name logo description")
+        .populate("category", "name slug");
         if (!product) {
             return res.status(404).json({
                 success: false,
@@ -120,9 +123,16 @@ async function getProductById(req, res, next) {
             });
         }
 
+        const variants = await Variant.find({
+            product: product._id
+        });
+
         return res.json({
             success: true,
-            data: product
+            data: {
+                ...product.toObject(),
+                variants
+            }
         });
 
     } catch (err) {

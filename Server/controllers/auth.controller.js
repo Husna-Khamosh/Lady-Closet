@@ -1,18 +1,42 @@
 const User = require("../models/user");
 const bcrypt = require("bcryptjs");
 
+
 async function register(req, res, next) {
     try {
         const { name, email, password } = req.body;
 
-        if (!name || !email || !password) {
+        if (!name || !email) {
             return res.status(400).json({
                 success: false,
-                message: "Name, email and password are required"
+                message: "Name and email are required"
             });
         }
 
         const normalizedEmail = email.trim().toLowerCase();
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailRegex.test(normalizedEmail)) {
+            return res.status(400).json({
+                success: false,
+                message: "Please enter a valid email address"
+            });
+        }
+
+        if (!password || typeof password !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Password is required"
+            });
+        }
+
+        if (password.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 8 characters long"
+            });
+        }
 
         const existingUser = await User.findOne({
             email: normalizedEmail
@@ -26,6 +50,7 @@ async function register(req, res, next) {
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
+
         const user = await User.create({
             name: name.trim(),
             email: normalizedEmail,
@@ -47,6 +72,7 @@ async function register(req, res, next) {
         next(error);
     }
 }
+
 
 module.exports = {
     register
